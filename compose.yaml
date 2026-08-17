@@ -22,7 +22,12 @@ services:
     environment:
       DB_PASSWORD_FILE: /run/secrets/db_password
       SIGNING_KEY_PATH: /data/resolver.key
-    secrets: [db_password]
+    secrets:
+      - source: db_password
+        target: db_password
+        uid: "100"
+        gid: "101"
+        mode: 0400
     volumes: [app-data:/data]
     ports: ["127.0.0.1:3030:8080"]
     healthcheck:
