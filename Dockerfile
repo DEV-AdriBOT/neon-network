@@ -13,7 +13,7 @@ COPY . .
 COPY --from=panel /internal/app/panel/ ./internal/app/panel/
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/neon-network ./cmd/neon-network
 FROM alpine:3.22
-RUN addgroup -S neon && adduser -S -G neon neon && apk add --no-cache ca-certificates
+RUN addgroup -g 1000 -S neon && adduser -u 1000 -S -G neon neon && apk add --no-cache ca-certificates
 COPY --from=build /out/neon-network /usr/local/bin/neon-network
 USER neon
 EXPOSE 8080
