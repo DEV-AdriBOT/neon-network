@@ -23,6 +23,11 @@ func (a *App) edge(w http.ResponseWriter, r *http.Request) {
 		problem(w, 400, "invalid hostname")
 		return
 	}
+	path := "/" + chi.URLParam(r, "*")
+	if r.URL.RawQuery != "" {
+		path += "?" + r.URL.RawQuery
+	}
+	a.setEdgeSignature(w, hostname, path)
 	if hostname == "domains.neon" {
 		panel, _ := fs.Sub(panelFiles, "panel")
 		copy := r.Clone(r.Context())
@@ -43,15 +48,20 @@ func (a *App) edge(w http.ResponseWriter, r *http.Request) {
 		problem(w, 502, "domain has no route")
 		return
 	}
-	path := "/" + chi.URLParam(r, "*")
-	if r.URL.RawQuery != "" {
-		path += "?" + r.URL.RawQuery
-	}
 	if typ == "TUNNEL" {
 		a.edgeTunnel(w, r, value, path)
 		return
 	}
 	a.edgePublic(w, r, typ, value, port, path, hostname)
+}
+
+func (a *App) setEdgeSignature(w http.ResponseWriter, hostname, path string) {
+	expires := time.Now().UTC().Add(a.Config.ResolverTTL).Unix()
+	message := hostname + "\n" + strconv.FormatInt(expires, 10) + "\n" + path
+	w.Header().Set("X-Neon-Hostname", hostname)
+	w.Header().Set("X-Neon-Expires", strconv.FormatInt(expires, 10))
+	w.Header().Set("X-Neon-Signature", a.signer.signBytes([]byte(message)))
+	w.Header().Set("Access-Control-Expose-Headers", "X-Neon-Hostname, X-Neon-Expires, X-Neon-Signature")
 }
 func (a *App) edgeTunnel(w http.ResponseWriter, r *http.Request, value, path string) {
 	parts := strings.SplitN(value, "/", 2)

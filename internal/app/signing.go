@@ -51,3 +51,7 @@ func (s *signer) sign(value any) (string, error) {
 	}
 	return base64.RawStdEncoding.EncodeToString(ed25519.Sign(s.private, payload)), nil
 }
+
+func (s *signer) signBytes(payload []byte) string {
+	return base64.RawStdEncoding.EncodeToString(ed25519.Sign(s.private, payload))
+}
