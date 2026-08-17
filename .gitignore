@@ -1,0 +1,6 @@
+.env
+data/
+panel/node_modules/
+panel/dist/
+bin/
+*.log
