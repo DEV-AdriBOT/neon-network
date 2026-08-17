@@ -54,7 +54,8 @@ func (a *App) edge(w http.ResponseWriter, r *http.Request) {
 	a.edgePublic(w, r, typ, value, port, path, hostname)
 }
 func (a *App) edgeTunnel(w http.ResponseWriter, r *http.Request, value, path string) {
-	id, err := uuid.Parse(value)
+	parts := strings.SplitN(value, "/", 2)
+	id, err := uuid.Parse(parts[0])
 	if err != nil {
 		problem(w, 502, "invalid tunnel route")
 		return
@@ -71,7 +72,11 @@ func (a *App) edgeTunnel(w http.ResponseWriter, r *http.Request, value, path str
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 	defer cancel()
-	response, err := conn.roundTrip(ctx, tunnelMessage{Method: r.Method, Path: path, Headers: filteredHeaders(r.Header), Body: base64.StdEncoding.EncodeToString(body)})
+	headers := filteredHeaders(r.Header)
+	if len(parts) == 2 && parts[1] != "" {
+		headers.Set("X-Neon-Service", parts[1])
+	}
+	response, err := conn.roundTrip(ctx, tunnelMessage{Method: r.Method, Path: path, Headers: headers, Body: base64.StdEncoding.EncodeToString(body)})
 	if err != nil {
 		problem(w, 504, "tunnel request failed")
 		return

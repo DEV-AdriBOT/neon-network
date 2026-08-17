@@ -178,7 +178,8 @@ func (a *App) createRecord(w http.ResponseWriter, r *http.Request) {
 	if x.Type == "TUNNEL" {
 		var exists bool
 		u := userFrom(r.Context())
-		_ = a.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM tunnels WHERE id::text=$1 AND user_id=$2 AND NOT revoked)`, x.Value, u.ID).Scan(&exists)
+		tunnelID := strings.SplitN(x.Value, "/", 2)[0]
+		_ = a.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM tunnels WHERE id::text=$1 AND user_id=$2 AND NOT revoked)`, tunnelID, u.ID).Scan(&exists)
 		if !exists {
 			problem(w, 400, "tunnel is not active")
 			return
